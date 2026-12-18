@@ -29,7 +29,7 @@ import { siteConfig } from "@/data/site";
 import { api, type CategoryApi } from "@/lib/api";
 import RichParagraphs from "@/components/RichParagraphs";
 
-const logoSrc = "/logo/tng%20logo.jpeg";
+const logoSrc = "/logo/tng-logo.webp";
 
 const whatsappHref = `https://wa.me/${siteConfig.whatsapp.replace(/\D/g, "")}`;
 
@@ -370,26 +370,51 @@ export default function Footer() {
           <FaEye className="h-3 w-3 text-secondary" />
           {visitorCount === null ? "Website views" : `${visitorCount.toLocaleString()} website views`}
         </span>
-        <span className="flex items-center gap-1.5">
-          Designed by{" "}
-          <a
-            href="https://www.mecatronix.one"
-            target="_blank"
-            rel="noreferrer"
-            className="font-semibold text-secondary-light transition hover:text-secondary"
-          >
-            Mecatronix
-          </a>
-          <span className="text-white/25">|</span>
-          <a
-            href="https://www.mecatronix.one"
-            target="_blank"
-            rel="noreferrer"
-            className="font-semibold text-white/70 transition hover:text-secondary-light"
-          >
-            www.mecatronix.one
-          </a>
-        </span>
+        {/* sm:mr-20 keeps the credit clear of the floating WhatsApp button
+            (fixed at the bottom-right corner) so it is fully visible. */}
+        <div className="flex items-center gap-3 sm:mr-20">
+          <span className="text-white/40">Designed by</span>
+          <span className="flex items-center gap-2">
+            <a
+              href="https://www.mecatronix.one"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Mecatronix website"
+              className="group shrink-0"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo/mecatronix-logo.webp"
+                alt="Mecatronix logo"
+                width={29}
+                height={36}
+                loading="lazy"
+                decoding="async"
+                className="h-10 w-auto transition-transform duration-300 group-hover:scale-110"
+              />
+            </a>
+            <span className="flex flex-col items-start text-left leading-tight">
+              <a
+                href="https://www.mecatronix.one"
+                target="_blank"
+                rel="noreferrer"
+                className="text-[12px] font-extrabold uppercase tracking-[0.2em] text-secondary-light transition hover:text-secondary"
+              >
+                Mecatronix
+              </a>
+              <span className="text-[10px] font-semibold text-white/55">
+                Software Development
+              </span>
+              <a
+                href="tel:+918300454800"
+                aria-label="Call Mecatronix on +91 83004 54800"
+                className="text-[10px] font-semibold text-white/55 transition hover:text-secondary-light"
+              >
+                +91 83004 54800
+              </a>
+            </span>
+          </span>
+        </div>
       </div>
     </footer>
   );

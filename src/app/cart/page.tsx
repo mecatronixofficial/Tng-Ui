@@ -1,5 +1,7 @@
 "use client";
 
+import { optimizeImage } from "@/utils";
+
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -13,7 +15,9 @@ import {
 } from "react-icons/fa";
 
 import PageHero from "@/components/PageHero";
-import CartEnquiryModal from "@/components/CartEnquiryModal";
+import dynamic from "next/dynamic";
+// Loaded after the page is interactive: the pop-up renders nothing until opened.
+const CartEnquiryModal = dynamic(() => import("@/components/CartEnquiryModal"), { ssr: false });
 import { siteConfig } from "@/data/site";
 import { useCart, type CartItem } from "@/store";
 
@@ -28,7 +32,7 @@ export default function CartPage() {
   const [showEnquiry, setShowEnquiry] = useState(false);
 
   const totalUnits = items.reduce((sum, i) => sum + i.quantity, 0);
-  const banner = "/banners/cart-shopping.png"
+  const banner = "/banners/cart-banner.webp"
   return (
     <>
       <PageHero
@@ -151,7 +155,7 @@ function CartRow({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={item.image || FALLBACK_IMAGE}
+          src={optimizeImage(item.image, 240) || FALLBACK_IMAGE}
           alt={item.name}
           className="h-full w-full object-cover"
         />

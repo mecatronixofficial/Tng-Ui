@@ -27,7 +27,7 @@ const navLinks = [
   { href: "/contact", label: "Contact" },
 ];
 
-const logoSrc = "/logo/tng%20logo.jpeg";
+const logoSrc = "/logo/tng-logo.webp";
 const logoClassName = "h-[55px] w-auto shrink-0 rounded object-contain";
 
 const whatsappHref = `https://wa.me/${siteConfig.whatsapp.replace(/\D/g, "")}`;

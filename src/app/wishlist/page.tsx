@@ -46,7 +46,7 @@ export default function WishlistPage() {
     `Hello, I have shortlisted ${saved.length} cloth product(s). Please share retail/wholesale availability.`,
   );
 
-  const banner = "/banners/360_F_247212982_3iULSUUExOJt3CpFbwqQ1LUebmn5qyNj.jpg"
+  const banner = "/banners/wishlist-banner.webp"
   return (
     <>
       <PageHero

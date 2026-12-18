@@ -19,6 +19,9 @@ import { cn } from "@/utils";
 
 const banner = "/banners/WhatsApp%20Image%202026-07-21%20at%2023.49.14.jpeg";
 
+// Static page, refreshed in the background at most every 5 minutes (ISR).
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: "Retail & Wholesale Customer Reviews",
   description: `Retail and wholesale cloth buyer reviews for ${siteConfig.name}, including shop owners, traders and family customers.`,
@@ -87,7 +90,7 @@ export default async function TestimonialsPage() {
         eyebrow="Buyer reviews"
         title="Retail and wholesale cloth buyers speak."
         subtitle="Real feedback from families, shop owners, resellers and textile trade customers we have served."
-        bgImage={banner}
+        bgImage="/banners/reviews-banner.webp"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Reviews" }]}
       />
 

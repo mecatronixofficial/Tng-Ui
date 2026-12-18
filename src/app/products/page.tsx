@@ -1,11 +1,23 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FaBoxes, FaStore, FaTruckMoving } from "react-icons/fa";
 import ProductsBrowser from "./ProductsBrowser";
+import PageHero from "@/components/PageHero";
+import ProductCard from "@/components/ProductCard";
 import { siteConfig } from "@/data/site";
+import {
+  loadAllProductsApi,
+  loadCategoriesApi,
+  loadSubcategoriesApi,
+  mapProduct,
+} from "@/lib/data";
+
+// Static page, refreshed in the background at most every 5 minutes (ISR).
+export const revalidate = 300;
+
+const banner = "/banners/products-banner.webp";
 
 export const metadata: Metadata = {
-  title: "Products |Retail & Wholesale Cloth Manufactures",
+  title: "Retail & Wholesale Cloth Products from Erode",
   description: `Browse ${siteConfig.name} retail and wholesale cloth products — petticoats, lungis, towels, gamcha, bed sheets, handloom and dhotis from Erode.`,
   keywords: [
   "cotton petticoat wholesale",
@@ -52,40 +64,49 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  const [products, categories, subcategories] = await Promise.all([
+    loadAllProductsApi(),
+    loadCategoriesApi(),
+    loadSubcategoriesApi(),
+  ]);
+
+  // Same default order as the browser ("Featured stock"), first page only.
+  const firstPage = [...products]
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || String(a.id).localeCompare(String(b.id)))
+    .slice(0, 30)
+    .map(mapProduct);
+
   return (
     <Suspense
       fallback={
-        <div className="grid min-h-screen place-items-center bg-cream-50 px-5">
-          <div className="w-full max-w-sm rounded-lg border border-primary-100 bg-white p-5 shadow-warm">
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary-600 text-white">
-                <FaTruckMoving className="h-5 w-5 animate-pulse" />
-              </span>
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest-x text-secondary">
-                  Loading products
-                </div>
-                <div className="mt-1 text-sm font-extrabold text-primary-950">
-                  Retail and wholesale cloths
-                </div>
+        // The interactive browser reads the URL's ?category= filter, so it
+        // renders in the browser. This fallback is the HTML search engines
+        // see: the page heading plus crawlable links to the products.
+        <>
+          <PageHero
+            eyebrow="Cloth catalogue"
+            title="Retail and wholesale cloth products."
+            bgImage={banner}
+            breadcrumbs={[{ label: "Home", href: "/" }, { label: "Products" }]}
+          />
+          <section className="section-y bg-cream-50">
+            <div className="container-x">
+              <div className="grid grid-cols-2 gap-5 md:gap-7 lg:grid-cols-4">
+                {firstPage.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <div className="rounded-lg bg-primary-50 p-3 text-xs font-bold text-primary-800">
-                <FaStore className="mb-2 h-4 w-4 text-secondary" />
-                Retail
-              </div>
-              <div className="rounded-lg bg-primary-50 p-3 text-xs font-bold text-primary-800">
-                <FaBoxes className="mb-2 h-4 w-4 text-secondary" />
-                Wholesale
-              </div>
-            </div>
-          </div>
-        </div>
+          </section>
+        </>
       }
     >
-      <ProductsBrowser />
+      <ProductsBrowser
+        initialProducts={products}
+        initialCategories={categories}
+        initialSubcategories={subcategories}
+      />
     </Suspense>
   );
 }

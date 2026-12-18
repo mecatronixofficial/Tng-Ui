@@ -20,7 +20,7 @@ import PageHero from "@/components/PageHero";
 import ProductCard from "@/components/ProductCard";
 import { siteConfig } from "@/data/site";
 import { api, type ProductApi, type CategoryApi, type SubcategoryApi } from "@/lib/api";
-import { cn } from "@/utils";
+import { cn, optimizeImage } from "@/utils";
 
 type SortKey = "featured" | "rating" | "newest";
 type BuyerMode = "all" | "retail" | "wholesale";
@@ -101,15 +101,27 @@ async function fetchAllProducts() {
   return [firstPage.data, ...remainingPages.map((page) => page.data)].flat();
 }
 
-export default function ProductsPage() {
+interface ProductsBrowserProps {
+  /** Catalogue loaded on the server (cached). When present, no client fetch is needed. */
+  initialProducts?: ProductApi[];
+  initialCategories?: CategoryApi[];
+  initialSubcategories?: SubcategoryApi[];
+}
+
+export default function ProductsPage({
+  initialProducts = [],
+  initialCategories = [],
+  initialSubcategories = [],
+}: ProductsBrowserProps = {}) {
   const params = useSearchParams();
   const initialCategory = params.get("category") || "all";
   const initialSubcategory = params.get("subcategory") || "all";
+  const hasInitialData = initialProducts.length > 0;
 
-  const [products, setProducts] = useState<ProductApi[]>([]);
-  const [categories, setCategories] = useState<CategoryApi[]>([]);
-  const [subcategories, setSubcategories] = useState<SubcategoryApi[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<ProductApi[]>(initialProducts);
+  const [categories, setCategories] = useState<CategoryApi[]>(initialCategories);
+  const [subcategories, setSubcategories] = useState<SubcategoryApi[]>(initialSubcategories);
+  const [loading, setLoading] = useState(!hasInitialData);
   const [category, setCategory] = useState(initialCategory);
   const [subcategory, setSubcategory] = useState(initialSubcategory);
   const [search, setSearch] = useState("");
@@ -119,6 +131,9 @@ export default function ProductsPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
+    // The server already supplied the catalogue; skip the duplicate requests.
+    if (hasInitialData) return;
+
     let mounted = true;
 
     Promise.all([
@@ -288,7 +303,7 @@ export default function ProductsPage() {
     });
   };
 
-  const banner = "/banners/WhatsApp%20Image%202026-07-21%20at%2023.35.15.jpeg";
+  const banner = "/banners/products-banner.webp";
 
   return (
     <>
@@ -627,7 +642,7 @@ function FilterButton({
         {image && (
           <span className="h-8 w-8 shrink-0 overflow-hidden rounded-md bg-primary-50">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt="" className="h-full w-full object-cover" />
+            <img src={optimizeImage(image, 96)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
           </span>
         )}
         <span className="truncate">{label}</span>

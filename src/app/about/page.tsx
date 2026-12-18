@@ -32,13 +32,17 @@ import {
 } from "@/data/site";
 import FAQAccordion from "@/components/FAQAccordion";
 import RichParagraphs from "@/components/RichParagraphs";
+import { optimizeImage, optimizeVideo, videoPoster } from "@/utils";
+
+// Static page, refreshed in the background at most every 5 minutes (ISR).
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "About Us",
   description: `Learn about ${siteConfig.name} — a retail and wholesale cloth supplier from ${siteConfig.address.city}, ${siteConfig.address.state}, serving cotton and handloom textile buyers since ${siteConfig.established}.`,
   keywords: [
   "about Thangavel Textile- Erode,India",
-  " Textile Company Erode",
+  "Textile Company Erode",
   "Thangavel Textile company",
   "Thangavel Textile manufacturer- All over India",
   "textile manufacturer in Erode",
@@ -134,7 +138,7 @@ export default async function AboutPage() {
     siteConfig.office.workplace5,
   ];
 
-  const banner = "/banners/WhatsApp%20Image%202026-07-21%20at%2023.39.25.jpeg";
+  const banner = "/banners/about-banner.webp";
   return (
     <>
       <PageHero
@@ -153,7 +157,7 @@ export default async function AboutPage() {
               <div className="aspect-[4/5] overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={aboutOfficeImages[1]}
+                  src={optimizeImage(aboutOfficeImages[1], 1000)}
                   alt={`${siteConfig.name} office and cloth display`}
                   className="h-full w-full object-cover"
                 />
@@ -367,7 +371,7 @@ export default async function AboutPage() {
               <div className="overflow-hidden rounded-3xl border border-primary-100 shadow-warm">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={siteConfig.office.workplace2}
+                  src={optimizeImage(siteConfig.office.workplace2, 1000)}
                   alt={`${siteConfig.name} manufacturing unit at Manickampalayam`}
                   className="aspect-[4/3] w-full object-cover"
                 />
@@ -431,7 +435,9 @@ export default async function AboutPage() {
                   {v.label}
                 </span>
                 <video
-                  src={v.src}
+                  src={optimizeVideo(v.src)}
+                  poster={videoPoster(v.src)}
+                  preload="none"
                   controls
                   muted
                   playsInline

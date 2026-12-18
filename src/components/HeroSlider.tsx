@@ -6,15 +6,23 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FaArrowRight, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 
 import { api, type BannerApi } from "@/lib/api";
-import { cn } from "@/utils";
+import { cn, optimizeImage } from "@/utils";
 
 const SLIDE_MS = 6000;
 
-export default function HeroSlider() {
-  const [slides, setSlides] = useState<BannerApi[]>([]);
+export default function HeroSlider({
+  initialSlides = [],
+}: {
+  /** Slides loaded on the server, so the hero (and its H1) is in the HTML. */
+  initialSlides?: BannerApi[];
+}) {
+  const [slides, setSlides] = useState<BannerApi[]>(initialSlides);
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
+    // Server data already rendered: no need to call the backend again.
+    if (initialSlides.length > 0) return;
+
     api
       .publicHeroBanners()
       .then((items) => {
@@ -51,7 +59,11 @@ export default function HeroSlider() {
 
   return (
     <section className="relative min-h-screen overflow-hidden bg-primary-950">
-      <AnimatePresence mode="wait">
+      {/* initial={false}: the first slide is visible in the server HTML right
+          away instead of fading in from opacity 0 after JavaScript loads.
+          This is the page's largest image, so it decides how fast the home
+          page appears. Later slides still fade in. */}
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={slide.id}
           initial={{ opacity: 0 }}
@@ -62,8 +74,19 @@ export default function HeroSlider() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={slide.image}
+            src={optimizeImage(slide.image, 1920)}
+            srcSet={
+              slide.image?.includes("res.cloudinary.com")
+                ? [640, 1024, 1440, 1920]
+                    .map((w) => `${optimizeImage(slide.image, w)} ${w}w`)
+                    .join(", ")
+                : undefined
+            }
+            sizes="100vw"
             alt={slide.title}
+            fetchPriority={idx === 0 ? "high" : "auto"}
+            loading="eager"
+            decoding="async"
             className="h-full w-full object-cover object-top"
           />
         </motion.div>
@@ -72,7 +95,7 @@ export default function HeroSlider() {
       <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-primary-950/80 via-transparent to-primary-950/10" />
       <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-primary-950/50 via-transparent to-transparent" />
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={`${slide.id}-caption`}
           initial={{ opacity: 0, y: 20 }}

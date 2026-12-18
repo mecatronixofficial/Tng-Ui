@@ -16,9 +16,14 @@ import {
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { siteConfig } from "@/data/site";
 import { loadBlogs, loadBlogBySlug } from "@/lib/data";
-import { blogImage } from "@/utils";
+import { blogImage, optimizeImage } from "@/utils";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): rendered on the first visit, refreshed at most every 5 minutes.
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -67,7 +72,13 @@ export default async function BlogDetail({
 
   const all = await loadBlogs();
   const related = all.filter((blog) => blog.slug !== slug).slice(0, 3);
+  const postUrl = `https://www.thangaveltextile.com/blog/${slug}`;
   const shareText = encodeURIComponent(`${post.title} - ${siteConfig.name}`);
+  const shareLinks = [
+    { Icon: FaWhatsapp, label: "Share on WhatsApp", href: `https://wa.me/?text=${shareText}%20${encodeURIComponent(postUrl)}` },
+    { Icon: FaFacebookF, label: "Share on Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(postUrl)}` },
+    { Icon: FaTwitter, label: "Share on X (Twitter)", href: `https://twitter.com/intent/tweet?text=${shareText}&url=${encodeURIComponent(postUrl)}` },
+  ];
   const paragraphs = post.content.split("\n\n").filter(Boolean);
   const chunkSize = Math.max(1, Math.ceil(paragraphs.length / 3));
   const paragraphChunks = [
@@ -91,7 +102,7 @@ export default async function BlogDetail({
     },
     datePublished: post.publishedAt,
     dateModified: post.publishedAt,
-    mainEntityOfPage: `https://www.thangaveltextile.com/blog/${slug}`,
+    mainEntityOfPage: postUrl,
   };
 
   const breadcrumbJsonLd = {
@@ -117,7 +128,8 @@ export default async function BlogDetail({
       {/* Minimal text hero — article cover photo behind a light scrim, dark text stays readable */}
       <section className="relative overflow-hidden border-b border-primary-100 bg-primary-100">
         <Image
-          src={blogImage(post.images, 0)}
+          src={optimizeImage(blogImage(post.images, 0), 1600)}
+          unoptimized
           alt=""
           fill
           priority
@@ -168,7 +180,8 @@ export default async function BlogDetail({
               <div className="relative overflow-hidden rounded-3xl bg-white shadow-soft">
                 <div className="relative aspect-[16/8] w-full">
                   <Image
-                    src={blogImage(post.images, 0)}
+                    src={optimizeImage(blogImage(post.images, 0), 1600)}
+                    unoptimized
                     alt={post.title}
                     fill
                     sizes="(min-width: 1024px) 800px, 100vw"
@@ -196,7 +209,8 @@ export default async function BlogDetail({
                     <>
                       <figure className="relative my-8 aspect-[16/8] w-full overflow-hidden rounded-2xl">
                         <Image
-                          src={blogImage(post.images, 2)}
+                          src={optimizeImage(blogImage(post.images, 2), 1600)}
+                          unoptimized
                           alt={`${post.title} — in the middle of the article`}
                           fill
                           sizes="(min-width: 1024px) 672px, 100vw"
@@ -231,12 +245,8 @@ export default async function BlogDetail({
                       ))}
                     </div>
                     <div className="flex items-center gap-2.5">
-                      {[
-                        { Icon: FaWhatsapp, label: "WhatsApp", href: `https://wa.me/?text=${shareText}` },
-                        { Icon: FaFacebookF, label: "Facebook", href: "https://facebook.com" },
-                        { Icon: FaTwitter, label: "Twitter", href: "https://twitter.com" },
-                      ].map(({ Icon, label, href }) => (
-                        <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="grid h-9 w-9 place-items-center rounded-full bg-cream-100 text-primary-800 transition hover:bg-primary-950 hover:text-white">
+                      {shareLinks.map(({ Icon, label, href }) => (
+                        <a key={label} href={href} target="_blank" rel="noopener noreferrer nofollow" aria-label={label} className="grid h-9 w-9 place-items-center rounded-full bg-cream-100 text-primary-800 transition hover:bg-primary-950 hover:text-white">
                           <Icon className="h-3.5 w-3.5" />
                         </a>
                       ))}
@@ -310,12 +320,8 @@ export default async function BlogDetail({
                   </div>
                   <span className="mb-3 mt-6 flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest-x text-ink-muted">Share</span>
                   <div className="flex items-center gap-2.5">
-                    {[
-                      { Icon: FaWhatsapp, label: "WhatsApp", href: `https://wa.me/?text=${shareText}` },
-                      { Icon: FaFacebookF, label: "Facebook", href: "https://facebook.com" },
-                      { Icon: FaTwitter, label: "Twitter", href: "https://twitter.com" },
-                    ].map(({ Icon, label, href }) => (
-                      <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="grid h-9 w-9 place-items-center rounded-full bg-cream-100 text-primary-800 transition hover:bg-primary-950 hover:text-white">
+                    {shareLinks.map(({ Icon, label, href }) => (
+                      <a key={label} href={href} target="_blank" rel="noopener noreferrer nofollow" aria-label={label} className="grid h-9 w-9 place-items-center rounded-full bg-cream-100 text-primary-800 transition hover:bg-primary-950 hover:text-white">
                         <Icon className="h-3.5 w-3.5" />
                       </a>
                     ))}
@@ -344,7 +350,8 @@ export default async function BlogDetail({
                 <Link key={blog.id} href={`/blog/${blog.slug}`} className="group overflow-hidden rounded-2xl bg-white shadow-soft transition hover:-translate-y-1 hover:shadow-lg">
                   <div className="relative aspect-[16/10] overflow-hidden">
                     <Image
-                      src={blogImage(blog.images, 0)}
+                      src={optimizeImage(blogImage(blog.images, 0), 800)}
+                      unoptimized
                       alt={blog.title}
                       fill
                       sizes="(min-width: 768px) 33vw, 100vw"

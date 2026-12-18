@@ -116,7 +116,7 @@ const enquiryHelp = [
   "Quantity, packing, bundle count and delivery city",
   "Fabric, GSM, GST invoice or repeat shop stock requirement",
 ];
-const banner = "/banners/WhatsApp%20Image%202026-07-21%20at%2023.49.15.jpeg";
+const banner = "/banners/contact-banner.webp";
 
 export default function ContactPage() {
   return (

@@ -1,5 +1,7 @@
 "use client";
 
+import { optimizeImage } from "@/utils";
+
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -71,7 +73,7 @@ export default function OpeningSpecialCard() {
               <div className="relative mt-2 h-36 overflow-hidden bg-primary-950 xs:h-44 sm:mt-0 sm:h-52">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={card.image}
+                  src={optimizeImage(card.image, 900)}
                   alt={card.title}
                   className="absolute inset-0 h-full w-full object-cover"
                 />

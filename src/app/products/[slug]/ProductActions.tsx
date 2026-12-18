@@ -15,7 +15,9 @@ import {
 import type { Product } from "@/types";
 import { useCart, useWishlist } from "@/store";
 import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
-import OrderEnquiryModal from "@/components/OrderEnquiryModal";
+import dynamic from "next/dynamic";
+// Loaded after the page is interactive: the pop-up renders nothing until opened.
+const OrderEnquiryModal = dynamic(() => import("@/components/OrderEnquiryModal"), { ssr: false });
 import { cn } from "@/utils";
 
 type Mode = "retail" | "wholesale";
