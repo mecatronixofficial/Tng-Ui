@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import moment from "moment";
 import {
@@ -29,13 +30,20 @@ import {
   loadTestimonials,
   loadOffers,
   loadFaqs,
+  loadHeroBannersApi,
 } from "@/lib/data";
 import {
   siteConfig,
   manufacturingProcess,
 } from "@/data/site";
-import { blogImage } from "@/utils";
+import { blogImage, optimizeImage } from "@/utils";
 
+// Static page, rebuilt in the background at most every 5 minutes (ISR).
+export const revalidate = 300;
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 
 const locations = [
@@ -71,7 +79,7 @@ function shuffleItems<T>(items: T[]): T[] {
 }
 
 export default async function HomePage() {
-  const [categories, products, blogPosts, testimonials, offers, faqs] =
+  const [categories, products, blogPosts, testimonials, offers, faqs, heroSlides] =
     await Promise.all([
       loadCategories(),
       loadProducts(),
@@ -79,6 +87,7 @@ export default async function HomePage() {
       loadTestimonials(),
       loadOffers(),
       loadFaqs(),
+      loadHeroBannersApi(),
     ]);
 
   const featured = shuffleItems(products.filter((p) => p.featured)).slice(0, 8);
@@ -98,7 +107,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <HeroSlider />
+      <HeroSlider initialSlides={heroSlides} />
 
       {/* Categories */}
       <section className="section-y bg-white">
@@ -252,7 +261,7 @@ export default async function HomePage() {
               <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-[#F5E6D3] bg-[#FFF8E7] p-1.5 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.6)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={introImage}
+                  src={optimizeImage(introImage, 700)}
                   alt={`${siteConfig.name} textile products`}
                   className="h-full w-full rounded-xl object-cover"
                 />
@@ -334,7 +343,9 @@ export default async function HomePage() {
               <div className="relative overflow-hidden rounded-2xl shadow-lg ring-4 ring-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={homeOfficeImages[2]}
+                  src={optimizeImage(homeOfficeImages[2], 1000)}
+                  loading="lazy"
+                  decoding="async"
                   alt={`${siteConfig.name} packing and despatch area`}
                   className="h-[220px] w-full object-cover transition duration-700 group-hover:scale-105 md:h-[260px]"
                 />
@@ -375,8 +386,8 @@ export default async function HomePage() {
       <section className="py-2 md:py-4">
         <div className="container-x">
           <SectionTitle
-            eyebrow=" Visit us"
-            title="How our cloth is prepared"
+            eyebrow="Visit us"
+            title="Our Showroom & Manufacturing Unit in Erode"
             description=" Walk in, call, or get directions to either of our locations in Erode."
           />
 
@@ -391,7 +402,9 @@ export default async function HomePage() {
                   <div className="absolute inset-0 overflow-hidden rounded-xl shadow-lg ring-4 ring-white">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={image}
+                      src={optimizeImage(image, 400)}
+                      loading="lazy"
+                      decoding="async"
                       alt={title}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-110"
                     />
@@ -471,7 +484,9 @@ export default async function HomePage() {
                   <div className="relative aspect-[16/10] overflow-hidden bg-primary-50">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={blogImage(post.images, 0)}
+                      src={optimizeImage(blogImage(post.images, 0), 800)}
+                      loading="lazy"
+                      decoding="async"
                       alt={post.title}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />

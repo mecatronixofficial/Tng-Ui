@@ -16,6 +16,9 @@ import FAQAccordion from "@/components/FAQAccordion";
 import { loadFaqs } from "@/lib/data";
 import { siteConfig } from "@/data/site";
 
+// Static page, refreshed in the background at most every 5 minutes (ISR).
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: "Retail & Wholesale FAQ",
   description: `Answers to common retail and wholesale cloth questions for ${siteConfig.name}: products, bulk orders, delivery and support.`,

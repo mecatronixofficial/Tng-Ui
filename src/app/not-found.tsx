@@ -35,7 +35,7 @@ const paths = [
 
 export default function NotFound() {
   return (
-    <main className="bg-cream-50">
+    <div className="bg-cream-50">
       <section className="container-x grid min-h-[78vh] gap-10 py-16 lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-5">
           <div className="inline-flex items-center gap-2 rounded-lg border border-secondary/30 bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-widest-x text-primary-800 shadow-soft">
@@ -146,6 +146,6 @@ export default function NotFound() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

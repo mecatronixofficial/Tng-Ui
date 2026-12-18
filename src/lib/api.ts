@@ -187,7 +187,37 @@ async function request<T = any>(path: string, opts: RequestOpts = {}): Promise<T
     throw new ApiError(res.status, msg, payload);
   }
 
+  if (method !== "GET" && path.startsWith("/admin/") && !path.startsWith("/admin/uploads")) {
+    schedulePublicRevalidate();
+  }
+
   return payload as T;
+}
+
+let revalidateTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Public pages are cached (ISR). After an admin create/update/delete, ask the
+ * Next.js server to clear that cache so the live site shows the change at
+ * once. Debounced so bulk edits trigger a single refresh.
+ */
+function schedulePublicRevalidate() {
+  if (typeof window === "undefined") return;
+  if (revalidateTimer) clearTimeout(revalidateTimer);
+
+  revalidateTimer = setTimeout(() => {
+    revalidateTimer = null;
+    const token = getToken();
+    if (!token) return;
+
+    fetch("/api/revalidate", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      keepalive: true,
+    }).catch(() => {
+      // Non-critical: the cache also refreshes on its own every few minutes.
+    });
+  }, 1500);
 }
 
 export interface SubmitReviewInput {

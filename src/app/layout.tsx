@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.thangaveltextile.com"),
 
   title: {
-    default: "Thangavel Textile|Textile Manufacturer & Wholesaler in Erode,India",
+    default: "Thangavel Textile | Textile Manufacturer & Wholesaler in Erode, India",
     template: "%s | Thangavel Textile",
   },
 
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
   authors: [{ name: siteConfig.name }],
   creator: siteConfig.name,
   publisher: siteConfig.name,
-  alternates: { canonical: "/" },
+  category: "Textiles",
   openGraph: {
     title: `${siteConfig.name} — ${siteConfig.tagline}`,
     description: siteConfig.description,
@@ -98,21 +98,59 @@ const organizationJsonLd = {
   email: siteConfig.email,
   foundingDate: siteConfig.established,
   priceRange: "₹₹",
+  founder: { "@type": "Person", name: siteConfig.ceo },
   address: {
     "@type": "PostalAddress",
-    streetAddress: `${siteConfig.address.line1}, ${siteConfig.address.line2}`,
+    streetAddress: siteConfig.address.line2,
     addressLocality: siteConfig.address.city,
     addressRegion: siteConfig.address.state,
     postalCode: siteConfig.address.pincode,
     addressCountry: "IN",
   },
-  openingHours: "Mo-Sa 09:00-20:00",
+  hasMap: siteConfig.locationMapLink,
+  areaServed: { "@type": "Country", name: "India" },
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      opens: "09:00",
+      closes: "20:00",
+    },
+  ],
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+      telephone: siteConfig.phone,
+      contactType: "sales",
+      areaServed: "IN",
+      availableLanguage: ["English", "Tamil"],
+    },
+  ],
+  // Only real profile URLs belong here; bare placeholders like
+  // "https://facebook.com" are skipped until actual pages are set in site.ts.
   sameAs: [
     siteConfig.socials.facebook,
     siteConfig.socials.instagram,
     siteConfig.socials.youtube,
-  ],
+  ].filter((url) => {
+    try {
+      return new URL(url).pathname.replace(/\/$/, "") !== "";
+    } catch {
+      return false;
+    }
+  }),
 };
+
+// Origin of the backend API, when it lives on another domain. The browser
+// calls it for the opening card, visitor counter and forms.
+const apiOrigin = (() => {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_API_URL || "");
+    return url.hostname === "localhost" || url.hostname === "127.0.0.1" ? null : url.origin;
+  } catch {
+    return null;
+  }
+})();
 
 const websiteJsonLd = {
   "@context": "https://schema.org",
@@ -130,6 +168,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable}`}>
+      <head>
+        {/* Open connections early: every product, banner and hero image is
+            served by Cloudinary, so this saves a round trip on first load. */}
+        <link rel="preconnect" href="https://res.cloudinary.com" />
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+        {apiOrigin && <link rel="preconnect" href={apiOrigin} crossOrigin="anonymous" />}
+      </head>
       <body className="font-sans bg-cream-50 text-ink">
         <script
           type="application/ld+json"

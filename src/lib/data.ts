@@ -3,6 +3,12 @@
  *
  * Each loader fetches from the NestJS backend and returns only real API data.
  *
+ * Responses are cached in the Next.js Data Cache (ISR) instead of being
+ * fetched on every request. Public pages stay static on Vercel, so a visit is
+ * served from the CDN instead of re-rendering on a server function (the cause
+ * of the high Fluid Active CPU usage). Admin changes clear the cache at once
+ * through /api/revalidate; otherwise data refreshes every REVALIDATE_SECONDS.
+ *
  * Important: these are server-side functions. Do not import from "use client"
  * components — use the client `api` helper from `@/lib/api` for that.
  */
@@ -18,11 +24,18 @@ import type {
   OpeningCardData,
   Faq,
 } from "@/types";
+import type { BannerApi, CategoryApi, ProductApi, SubcategoryApi } from "@/lib/api";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
-const FETCH_TIMEOUT_MS = 25000;
+/** How long cached backend data stays fresh, in seconds. */
+export const REVALIDATE_SECONDS = 300;
+
+/** Cache tag shared by every public loader; cleared by /api/revalidate. */
+export const PUBLIC_DATA_TAG = "public-data";
+
+const FETCH_TIMEOUT_MS = 10000;
 const FETCH_RETRY_DELAY_MS = 500;
 
 function delay(ms: number) {
@@ -33,7 +46,7 @@ async function tryFetch<T>(path: string): Promise<T | null> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const res = await fetch(`${API_BASE}${path}`, {
-        cache: "no-store",
+        next: { revalidate: REVALIDATE_SECONDS, tags: [PUBLIC_DATA_TAG] },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
       if (!res.ok) return null;
@@ -130,7 +143,7 @@ function mapSubcategory(api: any): SubcategoryType {
   };
 }
 
-function mapProduct(api: any): ProductType {
+export function mapProduct(api: any): ProductType {
   return {
     id: asString(api.id || api._id),
     name: asString(api.name, "Product"),
@@ -326,4 +339,34 @@ export async function loadFaqs(): Promise<Faq[]> {
   const rows = asArray(res);
   if (rows.length > 0) return rows.map(mapFaq);
   return [];
+}
+
+// ----- Raw loaders (backend shape, passed to client components) -----
+
+/** Every active product, following the backend's pagination (max 100 per page). */
+export async function loadAllProductsApi(): Promise<ProductApi[]> {
+  const first = await tryFetch<ApiPaginated<ProductApi>>("/products?page=1&limit=100");
+  const firstRows = paginatedData<ProductApi>(first);
+  const pages = asNumber(first?.meta?.pages, 1);
+  if (pages <= 1) return firstRows;
+
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, index) =>
+      tryFetch<ApiPaginated<ProductApi>>(`/products?page=${index + 2}&limit=100`),
+    ),
+  );
+
+  return [firstRows, ...rest.map((page) => paginatedData<ProductApi>(page))].flat();
+}
+
+export async function loadCategoriesApi(): Promise<CategoryApi[]> {
+  return asArray<CategoryApi>(await tryFetch<CategoryApi[]>("/categories"));
+}
+
+export async function loadSubcategoriesApi(): Promise<SubcategoryApi[]> {
+  return asArray<SubcategoryApi>(await tryFetch<SubcategoryApi[]>("/subcategories"));
+}
+
+export async function loadHeroBannersApi(): Promise<BannerApi[]> {
+  return asArray<BannerApi>(await tryFetch<BannerApi[]>("/banners/hero"));
 }

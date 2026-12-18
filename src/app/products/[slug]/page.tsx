@@ -19,8 +19,16 @@ import ProductGallery from "./ProductGallery";
 import ProductActions from "./ProductActions";
 
 import { loadProductBySlug, loadRelatedProducts } from "@/lib/data";
+import { siteConfig } from "@/data/site";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): each product page is rendered on its first visit, then served
+// from the CDN and refreshed in the background at most every 5 minutes.
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  // Nothing is pre-built at deploy time; pages are generated on demand.
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -33,9 +41,12 @@ export async function generateMetadata({
     return { title: "Product Not Found", robots: { index: false, follow: false } };
   }
 
-  const description =
-    product.description?.slice(0, 160) ??
-    `${product.name} — retail and wholesale ${product.category} from Thangavel Textile, Erode.`;
+  const cleanDescription = product.description?.replace(/\s+/g, " ").trim();
+  const description = cleanDescription
+    ? cleanDescription.length > 160
+      ? `${cleanDescription.slice(0, 157).trimEnd()}...`
+      : cleanDescription
+    : `${product.name} — retail and wholesale ${product.category} from Thangavel Textile, Erode.`;
 
   return {
     title: product.name,
@@ -79,32 +90,31 @@ export default async function ProductDetailPage({
   const related = await loadRelatedProducts(slug);
   const inStock = product.stock > 0;
 
+  // Prices are not shown on the site (enquiry-based ordering), so no `offers`
+  // block is emitted: Google flags an Offer without a price as an error, and
+  // structured data must match what visitors can see on the page.
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     description: product.description,
     image: product.images,
+    url: `https://www.thangaveltextile.com/products/${slug}`,
     sku: product.id,
     category: product.category,
     material: product.material,
+    ...(product.colors.length > 0 && { color: product.colors.join(", ") }),
     brand: { "@type": "Brand", name: "Thangavel Textile" },
+    manufacturer: { "@id": "https://www.thangaveltextile.com/#organization" },
+    countryOfOrigin: "IN",
     ...(product.reviews > 0 && {
       aggregateRating: {
         "@type": "AggregateRating",
         ratingValue: product.rating,
         reviewCount: product.reviews,
+        bestRating: 5,
       },
     }),
-    offers: {
-      "@type": "Offer",
-      availability: inStock
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-      itemCondition: "https://schema.org/NewCondition",
-      seller: { "@type": "Organization", name: "Thangavel Textile" },
-      url: `https://www.thangaveltextile.com/products/${slug}`,
-    },
   };
 
   const breadcrumbJsonLd = {
@@ -129,6 +139,7 @@ export default async function ProductDetailPage({
       />
       <PageHero
         title={product.name}
+        titleAs="p"
         eyebrow="Retail and wholesale product"
         subtitle={`${product.category}${product.subcategory ? ` · ${product.subcategory}` : ""}`}
         bgImage={product.images[0]}
@@ -322,7 +333,7 @@ export default async function ProductDetailPage({
               </h2>
             </div>
             <a
-              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919876543210"}?text=${encodeURIComponent(`Hello, I need wholesale availability for ${product.name}.`)}`}
+              href={`https://wa.me/${siteConfig.whatsapp}?text=${encodeURIComponent(`Hello, I need wholesale availability for ${product.name}.`)}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-secondary px-5 py-3 text-sm font-bold text-white transition hover:bg-secondary-dark"

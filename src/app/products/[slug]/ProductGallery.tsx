@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/utils";
+import { cn, optimizeImage } from "@/utils";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1564584217132-2271feaeb3c5?w=1200&auto=format&fit=crop&q=85";
@@ -24,7 +24,7 @@ export default function ProductGallery({
         <AnimatePresence mode="wait">
           <motion.img
             key={active}
-            src={galleryImages[active]}
+            src={optimizeImage(galleryImages[active], 1200)}
             alt={name}
             initial={{ opacity: 0, scale: 1.03 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -54,7 +54,7 @@ export default function ProductGallery({
               )}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="" className="h-full w-full object-cover" />
+              <img src={optimizeImage(img, 200)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

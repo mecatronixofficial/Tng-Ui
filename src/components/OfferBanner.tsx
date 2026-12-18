@@ -1,5 +1,7 @@
 "use client";
 
+import { optimizeImage } from "@/utils";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -57,7 +59,9 @@ export default function OfferBanner({ offer }: { offer: Offer }) {
       {/* ── Full-bleed background image ── */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={offer.image || ""}
+        src={optimizeImage(offer.image, 1400)}
+        loading="lazy"
+        decoding="async"
         alt=""
         className="absolute inset-0 h-full w-full object-cover"
       />

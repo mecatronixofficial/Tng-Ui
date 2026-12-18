@@ -14,10 +14,13 @@ import PageHero from "@/components/PageHero";
 import SectionTitle from "@/components/SectionTitle";
 import { siteConfig } from "@/data/site";
 import { loadBlogs } from "@/lib/data";
-import { blogImage, cn } from "@/utils";
+import { blogImage, cn, optimizeImage } from "@/utils";
 
 const banner =
-  "/banners/different-types-of-cotton-fabric-every-indian-woman-should-know-1712779539443264_l.png";
+  "/banners/blog-banner-og.jpg";
+
+// Static page, refreshed in the background at most every 5 minutes (ISR).
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Cloth Buying Guides",
@@ -53,7 +56,7 @@ export default async function BlogPage() {
         eyebrow="Trade notes"
         title="Cloth buying guides for retail and wholesale customers."
         subtitle="Practical product notes, fabric care tips, stock updates and trade guidance from our textile team."
-        bgImage={banner}
+        bgImage="/banners/blog-banner.webp"
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Blog" }]}
       />
 
@@ -90,7 +93,7 @@ export default async function BlogPage() {
               <div className="relative aspect-[4/3] min-h-[220px] overflow-hidden bg-primary-950 sm:aspect-[16/9] sm:min-h-[280px] md:aspect-[21/9] md:min-h-[320px]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={blogImage(first.images, 0)}
+                  src={optimizeImage(blogImage(first.images, 0), 1600)}
                   alt={first.title}
                   className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
                 />
@@ -162,7 +165,9 @@ export default async function BlogPage() {
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={blogImage(b.images, 0)}
+                      src={optimizeImage(blogImage(b.images, 0), 900)}
+                      loading="lazy"
+                      decoding="async"
                       alt={b.title}
                       className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                     />

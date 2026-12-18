@@ -1,5 +1,7 @@
 "use client";
 
+import { optimizeImage } from "@/utils";
+
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { FiArrowUpRight } from "react-icons/fi";
@@ -29,7 +31,9 @@ export default function CategoryCard({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={category.image}
+          src={optimizeImage(category.image, 700)}
+          loading="lazy"
+          decoding="async"
           alt={category.name}
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
         />

@@ -9,7 +9,10 @@ import { FaCartPlus, FaCheck, FaHeart, FaWhatsapp } from "react-icons/fa";
 import type { Product } from "@/types";
 import { useCart, useWishlist } from "@/store";
 import { buildWhatsAppOrderUrl } from "@/lib/whatsapp";
-import OrderEnquiryModal from "@/components/OrderEnquiryModal";
+import dynamic from "next/dynamic";
+// Loaded after the page is interactive: the pop-up renders nothing until opened.
+const OrderEnquiryModal = dynamic(() => import("@/components/OrderEnquiryModal"), { ssr: false });
+import { optimizeImage } from "@/utils";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1564584217132-2271feaeb3c5?w=900&auto=format&fit=crop&q=85";
@@ -20,11 +23,17 @@ export default function ProductCard({ product }: { product: Product }) {
   const addToCart = useCart((s) => s.add);
   const [activeImage, setActiveImage] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+  // Extra photos are only downloaded once the shopper hovers or taps a dot.
+  // Before, every card loaded all 5 photos up front (stacked, invisible).
+  const [loadAllImages, setLoadAllImages] = useState(false);
   const [showEnquiry, setShowEnquiry] = useState(false);
   const [added, setAdded] = useState(false);
 
   const galleryImages = useMemo(() => {
-    const images = product.images.filter(Boolean).slice(0, 5);
+    const images = product.images
+      .filter(Boolean)
+      .slice(0, 5)
+      .map((src) => optimizeImage(src, 640));
     return images.length > 0 ? images : [FALLBACK_IMAGE];
   }, [product.images]);
   const imageCount = galleryImages.length;
@@ -65,6 +74,7 @@ export default function ProductCard({ product }: { product: Product }) {
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.35)] transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_-18px_rgba(0,0,0,0.45)]"
       onMouseEnter={() => {
         setIsHovered(true);
+        setLoadAllImages(true);
         if (imageCount > 1) setActiveImage(1);
       }}
       onMouseLeave={() => {
@@ -77,20 +87,23 @@ export default function ProductCard({ product }: { product: Product }) {
           <span className="sr-only">{product.name}</span>
         </Link>
 
-        {galleryImages.map((src, index) => (
+        {galleryImages.map((src, index) =>
+          index > 0 && !loadAllImages && index !== activeImage ? null : (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             key={`${product.id}-${src}-${index}`}
             src={src}
             alt={index === 0 ? product.name : ""}
-            loading={index === 0 ? "eager" : "lazy"}
+            loading="lazy"
+            decoding="async"
             className={[
               "pointer-events-none absolute inset-0 h-full w-full object-cover transition-all duration-700 ease-out",
               index === activeImage ? "opacity-100" : "opacity-0",
               isHovered ? "scale-[1.06]" : "scale-100",
             ].join(" ")}
           />
-        ))}
+          ),
+        )}
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-black/25" />
 
@@ -127,7 +140,7 @@ export default function ProductCard({ product }: { product: Product }) {
               <button
                 key={i}
                 type="button"
-                onClick={(e) => { e.stopPropagation(); e.preventDefault(); setActiveImage(i); }}
+                onClick={(e) => { e.stopPropagation(); e.preventDefault(); setLoadAllImages(true); setActiveImage(i); }}
                 onMouseEnter={() => setActiveImage(i)}
                 aria-label={`Image ${i + 1}`}
                 className="touch-manipulation p-1"
